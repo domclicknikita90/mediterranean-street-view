@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Живые уличные панорамы Фьюмичино, Чивитавеккьи и пяти портов Средиземноморья.">
+<title>Улицы по маршруту · Фьюмичино и Средиземноморье</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #10191a;
+    --panel: #192728;
+    --ink: #f5f2e7;
+    --dim: #c0ccca;
+    --line: #394848;
+    --accent: #cfe48d;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; color: var(--ink); background: var(--ground) }
+  main { width: min(94%, 1430px); margin: 0 auto; padding: 2rem 0 }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(2.35rem, 5vw, 4.65rem); line-height: 1.02; letter-spacing: -.062em }
+  header { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .75rem 1.5rem; margin-bottom: 1.35rem }
+  .route { margin-top: .65rem; color: var(--dim); font-size: clamp(.9rem, 2vw, 1.1rem) }
+  .length { border-top: 1px solid var(--line); padding-top: .6rem; color: var(--dim); white-space: nowrap; font-size: .9rem }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 285px); gap: 1rem; align-items: start }
+  .player, aside { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden }
+  .panorama { position: relative; aspect-ratio: 16 / 9; min-height: 280px; background: #0c1516; isolation: isolate }
+  .panorama iframe { position: absolute; width: 100%; height: 100%; inset: 0; border: 0; opacity: 0;
+     visibility: hidden; transition: opacity .32s ease; z-index: 0 }
+  .panorama iframe.is-visible { z-index: 1; visibility: visible; opacity: 1 }
+  .loader { display: grid; place-items: center; position: absolute; inset: 0; z-index: -1; color: var(--dim); padding: 1rem; text-align: center }
+  .caption { padding: .9rem 1.1rem .7rem; display: flex; justify-content: space-between; align-items: end; gap: .6rem 1.25rem }
+  .caption h2 { font-size: clamp(1.25rem, 3.2vw, 2.15rem); line-height: 1.12; letter-spacing: -.035em }
+  .scene-place { color: var(--accent); margin-bottom: .28rem; font-size: .88rem; font-weight: 650 }
+  .description { color: var(--dim); margin-top: .38rem; font-size: .93rem }
+  a { color: var(--accent); text-underline-offset: .2em }
+  .map-link { font-size: .85rem; flex-shrink: 0; padding: .3rem 0 }
+  .controls { padding: .7rem 1.1rem 1.05rem }
+  .time-row, .button-row { display: flex; gap: .75rem; align-items: center }
+  .time-row { margin-bottom: .7rem }
+  .time { font-variant-numeric: tabular-nums; color: var(--dim); font-size: .89rem; white-space: nowrap }
+  input[type="range"] { width: 100%; margin: 0; min-height: 28px; accent-color: var(--accent); cursor: pointer }
+  button { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 10px;
+     font: inherit; cursor: pointer; min-height: 44px }
+  button:hover, a:hover { filter: brightness(1.14) }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+  .control { padding: 0 .76rem; flex-shrink: 0; font-size: .88rem }
+  .primary { background: var(--accent); color: #141d13; border-color: transparent; font-weight: 750; padding: 0 1.05rem }
+  .has-icon { padding: 0 .65rem; display: grid; place-items: center; width: 42px }
+  .has-icon svg { width: 17px; height: 17px; fill: currentColor }
+  .button-row { gap: .45rem; flex-wrap: wrap }
+  .music { margin-top: .8rem; color: var(--dim); font-size: .84rem }
+  aside h2 { margin: .92rem .95rem .6rem; font-size: .95rem; font-weight: 720; letter-spacing: .01em }
+  .chapters { list-style: none; padding: 0 .45rem .45rem; margin: 0; display: grid }
+  .chapter { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; width: 100%;
+    text-align: left; padding: .64rem .66rem; border-color: transparent; font-size: .9rem }
+  .chapter:hover { background: #233335 }
+  .chapter[aria-current="true"] { border-color: var(--line); background: #283838 }
+  .chapter-name { font-weight: 700 }
+  .chapter[aria-current="true"] .chapter-name { color: var(--accent) }
+  .chapter-time, .chapter-length { color: var(--dim); font-variant-numeric: tabular-nums; font-size: .81rem }
+  .chapter-details { color: var(--dim); font-size: .77rem }
+  .notes { color: var(--dim); margin: .8rem .1rem 0; font-size: .83rem }
+  .notes a { color: var(--dim) }
+  .status { color: var(--accent); font-size: .86rem; padding-top: .65rem }
+  .status:empty { display: none }
+  .player:fullscreen, .player.theatre { display: flex; flex-direction: column; border: 0; border-radius: 0; background: #10191a }
+  .player.theatre { position: fixed; inset: 0; z-index: 4; overflow: auto }
+  .player:fullscreen .panorama, .player.theatre .panorama { flex: 1; aspect-ratio: auto }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1fr) }
+    .chapters { grid-template-columns: 1fr 1fr; gap: 0 .15rem }
+    main { padding-top: 1.25rem }
+  }
+  @media (max-width: 560px) {
+    main { width: 100%; padding: 1rem .65rem }
+    header { grid-template-columns: 1fr }
+    .length { padding-top: .35rem; margin-top: .15rem; width: fit-content }
+    .caption { flex-direction: column; align-items: start; padding: .75rem .85rem .35rem }
+    .controls { padding: .65rem .85rem .85rem }
+    .player, aside { border-radius: 15px }
+    .panorama { aspect-ratio: 1.12; min-height: 280px }
+    .chapter { padding: .68rem .55rem }
+  }
+  @media (prefers-reduced-motion: reduce) { .panorama iframe { transition: none } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Улицы по маршруту</h1>
+      <p class="route">Фьюмичино, Чивитавеккья и пять портов Средиземноморья</p>
+    </div>
+    <p class="length">10 минут · 34 панорамы</p>
+  </header>
+  <div class="layout">
+    <section class="player" id="player" aria-label="Панорамный показ">
+      <div class="panorama" id="panorama">
+        <p class="loader">Открываем панораму Google Street View…</p>
+      </div>
+      <div class="caption">
+        <div>
+          <p class="scene-place" id="place"></p>
+          <h2 id="scene-title"></h2>
+          <p class="description" id="scene-description"></p>
+        </div>
+        <a class="map-link" id="maps-link" target="_blank" rel="noopener noreferrer">Открыть в Google Картах</a>
+      </div>
+      <div class="controls">
+        <div class="time-row">
+          <div class="time" id="elapsed">0:00</div>
+          <input id="seek" type="range" min="0" max="600" step="0.1" value="0" aria-label="Перемотка показа">
+          <div class="time" id="duration">10:00</div>
+        </div>
+        <div class="button-row">
+          <button class="control primary" id="play" type="button">Смотреть</button>
+          <button class="control has-icon" id="previous" type="button" aria-label="Предыдущая улица" title="Предыдущая улица">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h3v16H6zM18 4v16L9 12z"/></svg>
+          </button>
+          <button class="control has-icon" id="next" type="button" aria-label="Следующая улица" title="Следующая улица">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3v16h-3zM6 4l9 8-9 8z"/></svg>
+          </button>
+          <button class="control" id="mute" type="button" aria-pressed="false">Звук включён</button>
+          <button class="control" id="fullscreen" type="button">На весь экран</button>
+        </div>
+        <p class="music" id="track"></p>
+        <p class="status" id="status" role="status"></p>
+      </div>
+    </section>
+    <aside aria-labelledby="playlist-title">
+      <h2 id="playlist-title">Главы</h2>
+      <ol class="chapters" id="chapters"></ol>
+    </aside>
+  </div>
+  <p class="notes">Панораму можно поворачивать пальцем или мышью. Показываем съёмки Google Street View разных лет. <a href="./music-credits.txt">Записи и лицензии музыки</a>.</p>
+  <noscript><p class="notes">Включи JavaScript для показа. <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=41.7954759%2C12.2515884&amp;heading=70">Открыть первую панораму</a>.</p></noscript>
+</main>
+<audio id="audio" preload="metadata" src="./soundtrack.m4a"></audio>
+<script id="playlist" type="application/json">[{"title":"Фьюмичино","place":"Италия · аэропорт FCO и город у моря","color":"#cfe48d","scenes":[["У терминала T3","Аэропорт Леонардо да Винчи",20,"!4v1796629998916!6m8!1m7!1s8z7bXk48ltpVM5oANKP-rQ!2m2!1d41.79539387637566!2d12.2517487479695!3f70!4f0!5f0.4000000000000002"],["Подъезд к T3","Дорога перед терминалом",18,"!4v1796630468730!6m8!1m7!1s0EnO4oc7NnCfw9Zimqu5LA!2m2!1d41.79549262429567!2d12.25195489671351!3f12!4f0!5f0.4000000000000002"],["Дорога вдоль аэропорта","Между терминальными подъездами",18,"!4v1796630291507!6m8!1m7!1soIKIiAJJJbECiN-_RPd2bg!2m2!1d41.79533860232678!2d12.25229358919249!3f275!4f0!5f0.4000000000000002"],["С другой стороны T3","Ещё один ракурс с дороги",18,"!4v1796630418449!6m8!1m7!1sdoH06m_Pbeed6Zm0uwvAMg!2m2!1d41.79528603012094!2d12.2516012745797!3f246!4f0!5f0.4000000000000002"],["Мост Понте-2-Джуньо","Город Фьюмичино рядом с аэропортом",19,"!4v1796630202357!6m8!1m7!1sf3AtSCMEXxjvTt4gWyvQ7Q!2m2!1d41.77149105876386!2d12.23518929787076!3f268!4f0!5f0.4000000000000002"],["Вдоль канала","Via della Torre Clementina",20,"!4v1796630207391!6m8!1m7!1sBgJfiOl3qOKRAqbof4emgQ!2m2!1d41.77123033516986!2d12.22684424527585!3f277!4f0!5f0.4000000000000002"],["У рыбацкой гавани","Via del Molo di Levante",20,"!4v1796630304605!6m8!1m7!1sa7QQyzq5xrAEgKbELjEc-g!2m2!1d41.77003979727907!2d12.22325693835189!3f79!4f0!5f0.4000000000000002"],["Выход к морю","Piazzale Tirreno",17,"!4v1796630470809!6m8!1m7!1slC6It8EbTBDdMPJ9bTrvzw!2m2!1d41.77022701622844!2d12.22263175761219!3f263!4f0!5f0.4000000000000002"]]},{"title":"Чивитавеккья","place":"Италия · дорога к круизному порту","color":"#f0ca91","scenes":[["Перед вокзалом","Piazzale Scipione Matteuzzi",20,"!4v1796630241431!6m8!1m7!1s__GjoJRiO37mNgqHPgyvsA!2m2!1d42.08808605500352!2d11.79787286922681!3f284!4f0!5f0.4000000000000002"],["Набережная у пляжа","Spiaggia la Marina",22,"!4v1796630417146!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ19wcWVmd0FF!2m2!1d42.08904265972911!2d11.79315353619469!3f225!4f0!5f0.4000000000000002"],["Форт Микеланджело","У старого входа в порт",23,"!4v1796630242490!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJREV6OHkwc0FF!2m2!1d42.09038853145056!2d11.79079773107934!3f299!4f0!5f0.4000000000000002"],["У исторической гавани","Вдоль старой части порта",22,"!4v1796630469827!6m8!1m7!1sdjbfifZyMKumv318imCFZQ!2m2!1d42.09327066457389!2d11.79035737109202!3f302!4f0!5f0.4000000000000002"],["Порта-Ливорно","Исторические ворота гавани",19,"!4v1796630243504!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ0UyNUdocUFF!2m2!1d42.09390910341009!2d11.79010237176911!3f250!4f0!5f0.4000000000000002"],["Улица рядом с портовым входом","Via Nino Bixio",18,"!4v1796630303584!6m8!1m7!1sVtJ-zFauRaiU0DUaxaZ12A!2m2!1d42.09587252133463!2d11.78892884382186!3f282!4f0!5f0.4000000000000002"],["Ларго-делла-Паче","Отсюда идут шаттлы к круизным причалам",23,"!4v1796630046740!6m8!1m7!1s26-M8mawGHXn2r_Uk40Tzg!2m2!1d42.09726101192566!2d11.78745704025252!3f16!4f0!5f0.4000000000000002"],["У круизного терминала","Район терминала Amerigo Vespucci",23,"!4v1796630244527!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ2p6Tm1KTlE.!2m2!1d42.09529872264584!2d11.77807898255591!3f270!4f0!5f0.4000000000000002"]]},{"title":"Мессина","place":"Сицилия · порт и соборная площадь","color":"#ffb48c","scenes":[["Пассажирский терминал","Район круизного причала",17,"!4v1796630327511!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRGpfWnE5LWdF!2m2!1d38.19332251328385!2d15.55785942201266!3f19!4f0!5f0.4000000000000002"],["От порта в город","Piazza Unione Europea",18,"!4v1796630328537!6m8!1m7!1sWsWxudi77Q6hjg3hr1xStQ!2m2!1d38.19385836440163!2d15.55722280084717!3f237!4f0!5f0.4000000000000002"],["Пьяцца-дель-Дуомо","Соборная площадь",20,"!4v1796630329672!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3FzSkhlTUE.!2m2!1d38.19211987118272!2d15.5541945656849!3f269!4f0!5f0.4000000000000002"]]},{"title":"Валлетта","place":"Мальта · набережная и старый город","color":"#f4d18c","scenes":[["Набережная Пинто","У выхода из круизного порта",14,"!4v1796630330735!6m8!1m7!1s8EqPvMs5ewIA8TQzU8AcxA!2m2!1d35.8919801279618!2d14.50971538022754!3f49!4f0!5f0.4000000000000002"],["Подъёмник Барракка","Путь с набережной наверх",12,"!4v1796630347607!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ1V4S3JBbGdF!2m2!1d35.8943607168879!2d14.51200728939288!3f24!4f0!5f0.4000000000000002"],["Верхние сады Барракка","Уличный обзор над Большой гаванью",15,"!4v1796630352681!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ1Z4dk9HZ2dF!2m2!1d35.89497198902147!2d14.51202799743407!3f145!4f0!5f0.4000000000000002"],["В центре Валлетты","Район Republic Street",14,"!4v1796630353709!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRENrdnV3MFFF!2m2!1d35.89836308939224!2d14.51232519813517!3f119!4f0!5f0.4000000000000002"]]},{"title":"Барселона","place":"Испания · от порта к Готическому кварталу","color":"#ffab88","scenes":[["Портовая дорога","Moll de Barcelona, район World Trade Center",14,"!4v1796630444502!6m8!1m7!1skoWzsMd_PY4RT-aFw0Lzxw!2m2!1d41.3719277541218!2d2.179172085212508!3f15!4f0!5f0.4000000000000002"],["У памятника Колумбу","От набережной к Ла-Рамбле",14,"!4v1796630354724!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRHVqdS1NVGc.!2m2!1d41.37570661542009!2d2.177852122046553!3f15!4f0!5f0.4000000000000002"],["Королевская площадь","Plaça Reial",16,"!4v1796630373870!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3VwYmU3SHc.!2m2!1d41.38016812170202!2d2.175270124395957!3f31!4f0!5f0.4000000000000002"],["У собора Барселоны","Готический квартал",16,"!4v1796630375108!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJREU4Y2lpTGc.!2m2!1d41.38407696102409!2d2.176344357807719!3f174!4f0!5f0.4000000000000002"]]},{"title":"Марсель","place":"Франция · от портовых ворот к Старому порту","color":"#b6c8fb","scenes":[["Подъезд к круизному порту","Porte 4, район дальнего терминала",14,"!4v1796630467635!6m8!1m7!1s-jUh4knWfjkaRgAHAndiCQ!2m2!1d43.33996885541345!2d5.348038799900852!3f251!4f0!5f0.4000000000000002"],["Ла-Жольетт","Улицы у портового шаттла",12,"!4v1796630375882!6m8!1m7!1sfHtLJmvd5Bpq1pOwBAzEcA!2m2!1d43.30525926891939!2d5.367029844927239!3f218!4f0!5f0.4000000000000002"],["Кафедральный собор Ла-Мажор","На пути к Старому порту",13,"!4v1796630389853!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRGNwZXEyeGdF!2m2!1d43.29980853568851!2d5.365134211788217!3f55!4f0!5f0.4000000000000002"],["Старый порт","Vieux-Port и марсельская набережная",16,"!4v1796630390876!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJREUyZUhaVXc.!2m2!1d43.29543070263443!2d5.374213470860242!3f244!4f0!5f0.4000000000000002"]]},{"title":"Генуя","place":"Италия · от портового района к Сан-Лоренцо","color":"#cfe48d","scenes":[["От портового района к центру","Via di Prè",19,"!4v1796630416409!6m8!1m7!1sSR9h-iwICyPNUSbliW_SHA!2m2!1d44.41559076230129!2d8.922804825285759!3f205!4f0!5f0.4000000000000002"],["Старый порт Генуи","Porto Antico",18,"!4v1796630393060!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRHFyWVdld3dF!2m2!1d44.40961579268627!2d8.926217999558576!3f202!4f0!5f0.4000000000000002"],["Улицы у Сан-Лоренцо","Vico di San Gottardo",18,"!4v1796630443188!6m8!1m7!1sIV44vXkqlNnNfDlj24lMIg!2m2!1d44.40754457835264!2d8.930977388822685!3f69!4f0!5f0.4000000000000002"]]}]</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const chapters = JSON.parse($('playlist').textContent);
+  const audio = $('audio');
+  const panorama = $('panorama');
+  const seek = $('seek');
+  const play = $('play');
+  const player = $('player');
+  const status = $('status');
+  const frames = new Map();
+  const chapterButtons = [];
+  const plurals = new Intl.PluralRules('ru');
+  let total = 0;
+  const scenes = chapters.flatMap((chapter, chapterIndex) => {
+    chapter.start = total;
+    const views = chapter.scenes.map(([name, description, duration, embed]) => {
+      const start = total;
+      total += duration;
+      return { name, description, duration, start, end: total, embed, chapterIndex };
+    });
+    chapter.duration = total - chapter.start;
+    return views;
+  });
+  const musicCues = [
+    [0, 'Антонио Вивальди · Весна, Allegro'],
+    [150, 'Funiculì, funiculà · Франческо Дадди'],
+    [290, 'Tarantella di Piedigrotta · Actormusicus'],
+    [444, 'Tarantella · Air Force Strings'],
+    [541, 'Антонио Вивальди · Весна, Allegro'],
+  ];
+  let activeCue = -1;
+  let active = -1;
+  let activeChapter = -1;
+  let visible = -1;
+  let renderedSecond = -1;
+  let animation = 0;
+
+  function format(seconds) {
+    const whole = Math.floor(seconds);
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  }
+  function setTime(next) {
+    const time = Math.max(0, Math.min(total, next));
+    audio.currentTime = time;
+    update(time);
+  }
+  function displayFrame(index) {
+    const entry = frames.get(index);
+    if (!entry || !entry.loaded || index !== active) return;
+    for (const [otherIndex, { element }] of frames) {
+      element.classList.toggle('is-visible', otherIndex === index);
+      element.tabIndex = otherIndex === index ? 0 : -1;
+    }
+    visible = index;
+    prune();
+  }
+  function frameFor(index) {
+    if (!scenes[index] || frames.has(index)) return;
+    const scene = scenes[index];
+    const element = document.createElement('iframe');
+    const entry = { element, loaded: false };
+    frames.set(index, entry);
+    element.addEventListener('load', () => {
+      entry.loaded = true;
+      displayFrame(index);
+    }, { once: true });
+    element.title = scene.name + ' · Google Street View';
+    element.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    element.setAttribute('allowfullscreen', '');
+    element.tabIndex = -1;
+    element.src = 'https://www.google.com/maps/embed?pb=' + scene.embed;
+    panorama.append(element);
+  }
+  function prune() {
+    for (const [index, { element }] of frames) {
+      if (index !== active && index !== visible && index !== active + 1) {
+        element.remove();
+        frames.delete(index);
+      }
+    }
+  }
+  function setScene(index) {
+    if (active === index) return;
+    active = index;
+    const scene = scenes[index];
+    const chapter = chapters[scene.chapterIndex];
+    if (activeChapter !== scene.chapterIndex) {
+      chapterButtons[activeChapter]?.removeAttribute('aria-current');
+      activeChapter = scene.chapterIndex;
+      chapterButtons[activeChapter]?.setAttribute('aria-current', 'true');
+      document.documentElement.style.setProperty('--accent', chapter.color);
+    }
+    $('place').textContent = chapter.place;
+    $('scene-title').textContent = scene.name;
+    $('scene-description').textContent = scene.description;
+    const pano = scene.embed.match(/!1s([^!]+)/)?.[1];
+    const heading = scene.embed.match(/!3f([^!]+)/)?.[1];
+    const params = new URLSearchParams({ api: '1', map_action: 'pano', pano, heading });
+    $('maps-link').href = 'https://www.google.com/maps/@?' + params;
+    frameFor(index);
+    displayFrame(index);
+    prune();
+  }
+  function update(time) {
+    const current = Math.floor(time);
+    if (current !== renderedSecond) {
+      renderedSecond = current;
+      $('elapsed').textContent = format(time);
+      const cue = musicCues.findLastIndex(([start]) => current >= start);
+      if (cue !== activeCue) {
+        activeCue = cue;
+        $('track').textContent = '♫ ' + musicCues[cue][1];
+      }
+    }
+    seek.value = time;
+    const index = time >= total ? scenes.length - 1 : scenes.findIndex((scene) => scene.end > time);
+    if (index === -1) return;
+    setScene(index);
+    if (scenes[index].end - time < 5) frameFor(index + 1);
+  }
+  function tick() {
+    update(Math.min(total, audio.currentTime));
+    if (!audio.paused && !audio.ended) animation = requestAnimationFrame(tick);
+  }
+  chapters.forEach((chapter) => {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chapter';
+    for (const [cls, value] of [
+      ['chapter-name', chapter.title], ['chapter-time', format(chapter.start)],
+      ['chapter-details', chapter.scenes.length + ' ' + (
+        { one: 'ракурс', few: 'ракурса', many: 'ракурсов', other: 'ракурса' }[plurals.select(chapter.scenes.length)]
+      )], ['chapter-length', format(chapter.duration)],
+    ]) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = value;
+      button.append(span);
+    }
+    button.addEventListener('click', () => setTime(chapter.start));
+    chapterButtons.push(button);
+    row.append(button);
+    $('chapters').append(row);
+  });
+
+  $('duration').textContent = format(total);
+  seek.max = total;
+  update(0);
+  play.addEventListener('click', async () => {
+    if (!audio.paused) { audio.pause(); return; }
+    if (audio.ended || audio.currentTime >= total - .1) setTime(0);
+    try { await audio.play(); status.textContent = ''; }
+    catch { status.textContent = 'Звук пока недоступен. Можно переключать улицы и главы вручную.'; }
+  });
+  audio.addEventListener('play', () => {
+    play.textContent = 'Пауза';
+    cancelAnimationFrame(animation);
+    tick();
+  });
+  audio.addEventListener('pause', () => {
+    cancelAnimationFrame(animation);
+    play.textContent = 'Продолжить';
+  });
+  audio.addEventListener('ended', () => {
+    update(total);
+    play.textContent = 'Смотреть снова';
+  });
+  audio.addEventListener('seeked', () => update(Math.min(total, audio.currentTime)));
+  seek.addEventListener('input', () => setTime(Number(seek.value)));
+  $('previous').addEventListener('click', () => setTime(scenes[Math.max(0, active - 1)].start));
+  $('next').addEventListener('click', () => setTime(scenes[Math.min(scenes.length - 1, active + 1)].start));
+  $('mute').addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    $('mute').textContent = audio.muted ? 'Звук выключен' : 'Звук включён';
+    $('mute').setAttribute('aria-pressed', String(audio.muted));
+  });
+  $('fullscreen').addEventListener('click', async () => {
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (player.classList.contains('theatre')) {
+      player.classList.remove('theatre');
+      $('fullscreen').textContent = 'На весь экран';
+      return;
+    }
+    try {
+      if (!player.requestFullscreen) throw new Error('Fullscreen API is unavailable');
+      await player.requestFullscreen();
+    } catch {
+      player.classList.add('theatre');
+      $('fullscreen').textContent = 'Свернуть';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    $('fullscreen').textContent = document.fullscreenElement ? 'Свернуть' : 'На весь экран';
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && player.classList.contains('theatre')) {
+      player.classList.remove('theatre');
+      $('fullscreen').textContent = 'На весь экран';
+    }
+  });
+})();
+</script>
+</body>
+</html>
